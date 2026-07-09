@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart City — Ciudad Inteligente | Centro de Control</title>
+<meta name="description" content="Simulación interactiva de una ciudad inteligente: alumbrado, semáforos, estacionamiento, puente levadizo, parque de diversiones y tráfico inteligente.">
+
+<!-- Tipografías futuristas -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body class="day">
+
+<!-- ============================================================
+     FONDO DE PARTÍCULAS (canvas a pantalla completa)
+============================================================ -->
+<canvas id="particles" aria-hidden="true"></canvas>
+
+<!-- ============================================================
+     ENCABEZADO / BARRA SUPERIOR
+============================================================ -->
+<header class="topbar glass">
+  <div class="brand">
+    <!-- Logo SVG: escudo de ciudad con circuito -->
+    <svg class="brand-icon" viewBox="0 0 48 48" aria-hidden="true">
+      <defs>
+        <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/>
+        </linearGradient>
+      </defs>
+      <rect x="6" y="18" width="8" height="22" rx="1.5" fill="url(#logoGrad)" opacity=".85"/>
+      <rect x="18" y="8"  width="10" height="32" rx="1.5" fill="url(#logoGrad)"/>
+      <rect x="32" y="22" width="8" height="18" rx="1.5" fill="url(#logoGrad)" opacity=".7"/>
+      <circle cx="23" cy="4" r="2.4" fill="#22d3ee"/>
+      <path d="M23 6v2" stroke="#22d3ee" stroke-width="1.6"/>
+    </svg>
+    <div>
+      <h1>SMART CITY</h1>
+      <p class="subtitle">Centro de Control · Ciudad Inteligente</p>
+    </div>
+  </div>
+
+  <div class="top-status">
+    <div class="status-chip" id="chipWeather" data-tip="Clima dinámico simulado">
+      <span class="chip-icon" id="weatherIcon">☀️</span>
+      <span id="weatherLabel">Despejado</span>
+    </div>
+    <div class="status-chip" data-tip="Hora local del sistema">
+      <span class="chip-icon">⏱</span>
+      <span id="clock">--:--:--</span>
+    </div>
+    <div class="status-chip mode-chip" id="chipMode" data-tip="Ciclo automático Día / Noche">
+      <span class="chip-icon" id="modeIcon">🌞</span>
+      <span id="modeLabel">Modo Día</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================
+     ZONA PRINCIPAL: MAPA DE LA CIUDAD + PANEL DE CONTROL
+============================================================ -->
+<main class="layout">
+
+  <!-- ---------- MAPA INTERACTIVO DE LA CIUDAD (SVG) ---------- -->
+  <section class="city-wrap glass" aria-label="Mapa interactivo de la ciudad">
+    <div class="city-frame">
+      <svg id="city" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Ciudad inteligente animada">
+
+        <!-- ===== Definiciones: gradientes y filtros de brillo ===== -->
+        <defs>
+          <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0"  stop-color="#0b1226"/>
+            <stop offset="1"  stop-color="#060913"/>
+          </linearGradient>
+          <linearGradient id="riverGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0"   stop-color="#0e3a5f"/>
+            <stop offset=".5"  stop-color="#125e8a"/>
+            <stop offset="1"   stop-color="#0e3a5f"/>
+          </linearGradient>
+          <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1d2740"/>
+            <stop offset="1" stop-color="#141b2e"/>
+          </linearGradient>
+          <radialGradient id="lampGlow" cx=".5" cy=".5" r=".5">
+            <stop offset="0"  stop-color="#ffe9a3" stop-opacity=".85"/>
+            <stop offset=".4" stop-color="#ffd166" stop-opacity=".35"/>
+            <stop offset="1"  stop-color="#ffd166" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="neonCyan" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#22d3ee" stop-opacity=".9"/>
+            <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="softShadow" x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".45"/>
+          </filter>
+        </defs>
+
+        <!-- ===== Suelo de la ciudad ===== -->
+        <rect x="0" y="0" width="1200" height="800" fill="url(#groundGrad)"/>
+        <g id="cityGrid" opacity=".08" stroke="#22d3ee" stroke-width="1"></g>
+
+        <!-- ===== Río (lado derecho) ===== -->
+        <g id="river" data-tip="Río de la ciudad — el puente levadizo se abre cuando pasa el barco">
+          <rect x="880" y="0" width="90" height="800" fill="url(#riverGrad)"/>
+          <g id="riverWaves" stroke="#7dd3fc" stroke-width="1.4" opacity=".35" fill="none"></g>
+        </g>
+
+        <!-- ===== Calles ===== -->
+        <g id="roads">
+          <!-- Avenida horizontal principal -->
+          <rect x="0" y="380" width="1200" height="64" fill="url(#roadGrad)"/>
+          <!-- Calle vertical -->
+          <rect x="300" y="0" width="64" height="800" fill="url(#roadGrad)"/>
+          <!-- Líneas centrales discontinuas -->
+          <line x1="0" y1="412" x2="1200" y2="412" stroke="#facc15" stroke-width="2.5" stroke-dasharray="18 14" opacity=".55"/>
+          <line x1="332" y1="0" x2="332" y2="800" stroke="#facc15" stroke-width="2.5" stroke-dasharray="18 14" opacity=".55"/>
+          <!-- Cruce peatonal (cebra) al oeste del cruce -->
+          <g id="crosswalk" fill="#e2e8f0" opacity=".85">
+            <rect x="252" y="384" width="7" height="56"/><rect x="264" y="384" width="7" height="56"/>
+            <rect x="276" y="384" width="7" height="56"/><rect x="288" y="384" width="7" height="56"/>
+          </g>
+          <!-- Bordes con leve neón -->
+          <line x1="0" y1="380" x2="1200" y2="380" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
+          <line x1="0" y1="444" x2="1200" y2="444" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
+          <line x1="300" y1="0" x2="300" y2="800" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
+          <line x1="364" y1="0" x2="364" y2="800" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
+        </g>
+
+        <!-- ===== Puente levadizo (sobre el río) ===== -->
+        <g id="bridge" data-tip="Puente levadizo automático — sensor náutico activo">
+          <!-- Bases del puente -->
+          <rect x="862" y="374" width="18" height="76" fill="#31415f"/>
+          <rect x="970" y="374" width="18" height="76" fill="#31415f"/>
+          <!-- Hojas del puente (rotan al abrirse) -->
+          <g id="leafWest" class="bridge-leaf">
+            <rect x="880" y="380" width="45" height="64" fill="#22304d" stroke="#38bdf8" stroke-width="1.2"/>
+            <line x1="880" y1="412" x2="925" y2="412" stroke="#facc15" stroke-width="2" stroke-dasharray="10 8" opacity=".6"/>
+          </g>
+          <g id="leafEast" class="bridge-leaf">
+            <rect x="925" y="380" width="45" height="64" fill="#22304d" stroke="#38bdf8" stroke-width="1.2"/>
+            <line x1="925" y1="412" x2="970" y2="412" stroke="#facc15" stroke-width="2" stroke-dasharray="10 8" opacity=".6"/>
+          </g>
+          <!-- Luces de advertencia (parpadean al abrir) -->
+          <circle class="bridge-warn" cx="871" cy="386" r="4"/>
+          <circle class="bridge-warn" cx="979" cy="386" r="4"/>
+          <circle class="bridge-warn" cx="871" cy="438" r="4"/>
+          <circle class="bridge-warn" cx="979" cy="438" r="4"/>
+        </g>
+
+        <!-- ===== Barco (movido por JS) ===== -->
+        <g id="boat" data-tip="Barco fluvial — activa la apertura del puente">
+          <path d="M-22 8 L22 8 L14 20 L-14 20 Z" fill="#94a3b8"/>
+          <rect x="-10" y="-4" width="20" height="12" rx="2" fill="#e2e8f0"/>
+          <rect x="-3" y="-14" width="6" height="10" fill="#f87171"/>
+          <circle cx="0" cy="-16" r="2.4" fill="#fde047" class="boat-light"/>
+        </g>
+
+        <!-- ===== Edificios (generados por JS) ===== -->
+        <g id="buildings"></g>
+
+        <!-- ===== Árboles (generados por JS) ===== -->
+        <g id="trees"></g>
+
+        <!-- ===== Estacionamiento inteligente ===== -->
+        <g id="parking" data-tip="Estacionamiento inteligente con barrera y sensores">
+          <rect x="55" y="555" width="220" height="210" rx="10" fill="#101a30" stroke="#22d3ee" stroke-width="1.4" opacity=".95"/>
+          <text x="70" y="580" class="svg-label">PARKING INTELIGENTE</text>
+          <!-- Cajones de estacionamiento (marcas) -->
+          <g id="parkingSpots" stroke="#38bdf8" stroke-width="1.2" fill="none" opacity=".7"></g>
+          <!-- Vía de acceso -->
+          <rect x="128" y="700" width="46" height="100" fill="url(#roadGrad)"/>
+          <!-- Sensor de ingreso -->
+          <circle id="parkSensor" cx="122" cy="752" r="5" fill="#334155" data-tip="Sensor de ingreso vehicular"/>
+          <!-- Barrera automática (el brazo rota con CSS) -->
+          <g id="barrierGroup">
+            <rect x="118" y="730" width="10" height="14" rx="2" fill="#475569"/>
+            <rect id="barrierArm" x="126" y="733" width="52" height="7" rx="3.5"/>
+          </g>
+          <!-- Semáforo de disponibilidad + contador -->
+          <g id="parkDisplay">
+            <rect x="184" y="720" width="76" height="34" rx="8" fill="#0b1226" stroke="#22d3ee" stroke-width="1.2"/>
+            <circle id="parkGreen" cx="198" cy="737" r="6"/>
+            <circle id="parkRed"   cx="214" cy="737" r="6"/>
+            <text id="parkCountText" x="230" y="742" class="svg-digital">8</text>
+          </g>
+        </g>
+
+        <!-- ===== Cruce con semáforos inteligentes ===== -->
+        <g id="trafficLights">
+          <!-- Semáforo vehicular (avenida horizontal) -->
+          <g id="tlVehicle" transform="translate(238,336)" data-tip="Semáforo vehicular — ciclo automático">
+            <rect x="0" y="0" width="18" height="44" rx="6" fill="#0b1226" stroke="#38bdf8" stroke-width="1.2"/>
+            <circle id="tlRed"    cx="9" cy="10" r="5"/>
+            <circle id="tlYellow" cx="9" cy="22" r="5"/>
+            <circle id="tlGreen"  cx="9" cy="34" r="5"/>
+            <line x1="9" y1="44" x2="9" y2="56" stroke="#475569" stroke-width="3"/>
+          </g>
+          <!-- Semáforo vehicular calle vertical -->
+          <g id="tlVehicleV" transform="translate(374,300)" data-tip="Semáforo de la calle vertical">
+            <rect x="0" y="0" width="18" height="44" rx="6" fill="#0b1226" stroke="#38bdf8" stroke-width="1.2"/>
+            <circle id="tlvRed"    cx="9" cy="10" r="5"/>
+            <circle id="tlvYellow" cx="9" cy="22" r="5"/>
+            <circle id="tlvGreen"  cx="9" cy="34" r="5"/>
+            <line x1="9" y1="44" x2="9" y2="56" stroke="#475569" stroke-width="3"/>
+          </g>
+          <!-- Semáforo peatonal -->
+          <g id="tlPed" transform="translate(258,458)" data-tip="Semáforo peatonal">
+            <rect x="0" y="0" width="16" height="30" rx="5" fill="#0b1226" stroke="#38bdf8" stroke-width="1.2"/>
+            <circle id="pedRed"   cx="8" cy="9"  r="4.5"/>
+            <circle id="pedGreen" cx="8" cy="21" r="4.5"/>
+          </g>
+        </g>
+
+        <!-- ===== Peatón (movido por JS) ===== -->
+        <g id="pedestrian" opacity="0">
+          <circle cx="0" cy="-6" r="4" fill="#fbbf24"/>
+          <rect x="-3" y="-2" width="6" height="10" rx="3" fill="#38bdf8"/>
+        </g>
+
+        <!-- ===== Parque de diversiones ===== -->
+        <g id="funpark" data-tip="Parque de diversiones inteligente">
+          <rect x="590" y="30" width="290" height="310" rx="14" fill="#0d1730" stroke="#a855f7" stroke-width="1.4" opacity=".95"/>
+          <text x="606" y="56" class="svg-label violet">PARQUE DE DIVERSIONES</text>
+
+          <!-- Montaña rusa: riel + tren (animación SMIL) -->
+          <g id="coaster">
+            <path id="coasterTrack" d="M615,110 C650,60 700,60 730,100 C755,132 790,132 815,96 C835,68 860,80 862,110"
+                  fill="none" stroke="#f472b6" stroke-width="3" opacity=".8"/>
+            <g id="coasterTrain">
+              <rect x="-9" y="-6" width="18" height="10" rx="4" fill="#f472b6" filter="url(#glow)"/>
+              <animateMotion dur="6s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#coasterTrack"/>
+              </animateMotion>
+            </g>
+          </g>
+
+          <!-- Rueda de la fortuna (rotada por JS) -->
+          <g id="ferris">
+            <line x1="700" y1="230" x2="670" y2="300" stroke="#64748b" stroke-width="5"/>
+            <line x1="700" y1="230" x2="730" y2="300" stroke="#64748b" stroke-width="5"/>
+            <g id="ferrisWheel"></g>
+            <g id="ferrisCabins"></g>
+            <circle cx="700" cy="230" r="7" fill="#a855f7" filter="url(#glow)"/>
+          </g>
+
+          <!-- Carrusel (rotado por JS) -->
+          <g id="carousel" data-tip="Carrusel clásico">
+            <circle cx="820" cy="280" r="30" fill="#131f3d" stroke="#f59e0b" stroke-width="2"/>
+            <g id="carouselHorses"></g>
+            <circle cx="820" cy="280" r="5" fill="#f59e0b"/>
+          </g>
+
+          <!-- LEDs perimetrales del parque (parpadean de noche) -->
+          <g id="parkLeds"></g>
+        </g>
+
+        <!-- ===== Servicios inteligentes (íconos) ===== -->
+        <g id="smartIcons">
+          <!-- Estación de carga eléctrica -->
+          <g transform="translate(232,610)" data-tip="Estación de carga para vehículos eléctricos">
+            <rect x="0" y="0" width="22" height="30" rx="4" fill="#0b1226" stroke="#4ade80" stroke-width="1.4"/>
+            <path d="M12 5 L7 16 h5 l-2 9 7 -12 h-5 z" fill="#4ade80" filter="url(#glow)"/>
+          </g>
+          <!-- Bicicletas públicas -->
+          <g transform="translate(520,470)" data-tip="Estación de bicicletas públicas">
+            <rect x="-8" y="-8" width="66" height="34" rx="6" fill="#0b1226" stroke="#22d3ee" stroke-width="1.2" opacity=".9"/>
+            <g stroke="#22d3ee" stroke-width="2" fill="none">
+              <circle cx="8" cy="12" r="7"/><circle cx="28" cy="12" r="7"/>
+              <path d="M8 12 L16 2 L24 12 M16 2 h6"/>
+            </g>
+            <text x="40" y="16" class="svg-mini">🚲</text>
+          </g>
+          <!-- Cámaras de seguridad -->
+          <g class="camera" transform="translate(392,362)" data-tip="Cámara de seguridad inteligente">
+            <line x1="0" y1="0" x2="0" y2="16" stroke="#475569" stroke-width="3"/>
+            <rect x="-2" y="-8" width="16" height="9" rx="3" fill="#94a3b8"/>
+            <circle cx="12" cy="-3.5" r="2" fill="#22d3ee" class="cam-led"/>
+          </g>
+          <g class="camera" transform="translate(180,742) scale(-1,1)" data-tip="Cámara del estacionamiento">
+            <line x1="0" y1="0" x2="0" y2="14" stroke="#475569" stroke-width="3"/>
+            <rect x="-2" y="-8" width="16" height="9" rx="3" fill="#94a3b8"/>
+            <circle cx="12" cy="-3.5" r="2" fill="#22d3ee" class="cam-led"/>
+          </g>
+          <!-- Sensores IoT (puntos pulsantes, generados por JS) -->
+          <g id="iotSensors"></g>
+        </g>
+
+        <!-- ===== Faroles del alumbrado público (generados por JS) ===== -->
+        <g id="streetlights"></g>
+
+        <!-- ===== Vehículos (generados por JS) ===== -->
+        <g id="vehicles"></g>
+
+        <!-- ===== Drones (movidos por JS) ===== -->
+        <g id="drones"></g>
+
+        <!-- ===== Capa de lluvia dentro del mapa ===== -->
+        <g id="mapRain" opacity="0" stroke="#7dd3fc" stroke-width="1.2" stroke-linecap="round"></g>
+
+        <!-- ===== Capa de noche (se oscurece con CSS) ===== -->
+        <rect id="nightOverlay" x="0" y="0" width="1200" height="800" fill="#020617" pointer-events="none"/>
+      </svg>
+
+      <!-- Estado de ciudad apagada -->
+      <div id="cityOffOverlay" class="city-off hidden">
+        <p>⏻ CIUDAD EN REPOSO</p>
+        <span>Presioná «Encender ciudad» para reactivar los sistemas</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- PANEL DE CONTROL LATERAL ---------- -->
+  <aside class="panel glass" aria-label="Panel de control">
+    <h2><span class="pulse-dot"></span> PANEL DE CONTROL</h2>
+
+    <div class="panel-group">
+      <h3>Ciudad</h3>
+      <div class="btn-grid">
+        <button class="ctl on"  id="btnCityOn"  data-tip="Activa todos los sistemas urbanos">⏻ Encender ciudad</button>
+        <button class="ctl off" id="btnCityOff" data-tip="Apaga todos los sistemas">⭘ Apagar ciudad</button>
+        <button class="ctl" id="btnNight" data-tip="Fuerza el modo nocturno">🌙 Modo noche</button>
+        <button class="ctl" id="btnDay"   data-tip="Fuerza el modo diurno">🌞 Modo día</button>
+      </div>
+    </div>
+
+    <div class="panel-group">
+      <h3>Movilidad</h3>
+      <div class="btn-grid">
+        <button class="ctl" id="btnLights"  data-tip="Enciende / apaga los faroles">💡 Alumbrado</button>
+        <button class="ctl" id="btnCycle"   data-tip="Avanza el ciclo del semáforo">🚦 Ciclo semáforo</button>
+        <button class="ctl" id="btnBridgeOpen"  data-tip="Apertura manual del puente">⬆ Abrir puente</button>
+        <button class="ctl" id="btnBridgeClose" data-tip="Cierre manual del puente">⬇ Cerrar puente</button>
+        <button class="ctl" id="btnBarrierOpen"  data-tip="Apertura manual de la barrera">🅿 Abrir barrera</button>
+        <button class="ctl" id="btnBarrierClose" data-tip="Cierre manual de la barrera">⛔ Cerrar barrera</button>
+      </div>
+    </div>
+
+    <div class="panel-group">
+      <h3>Sistemas</h3>
+      <div class="btn-grid">
+        <button class="ctl" id="btnPark"  data-tip="Activa el parque de diversiones">🎡 Activar parque</button>
+        <button class="ctl warn" id="btnPause" data-tip="Pausa / reanuda todas las animaciones">⏸ Pausar todo</button>
+        <button class="ctl" id="btnSound" data-tip="Sonidos opcionales de la interfaz">🔇 Sonido: OFF</button>
+      </div>
+    </div>
+
+    <div class="panel-note">
+      <span class="pulse-dot green"></span>
+      <p id="panelLog">Sistemas en línea. Ciudad operativa.</p>
+    </div>
+  </aside>
+</main>
+
+<!-- ============================================================
+     DASHBOARD DE INFORMACIÓN EN TIEMPO REAL
+============================================================ -->
+<section class="dashboard" aria-label="Dashboard de la ciudad">
+  <article class="card glass" data-tip="Hora del sistema en tiempo real">
+    <span class="card-icon">🕐</span>
+    <h4>Hora digital</h4>
+    <p class="card-value" id="dashClock">--:--:--</p>
+  </article>
+
+  <article class="card glass" data-tip="Sensor térmico urbano (simulado)">
+    <span class="card-icon">🌡</span>
+    <h4>Temperatura</h4>
+    <p class="card-value"><span id="dashTemp">--</span> °C</p>
+  </article>
+
+  <article class="card glass" data-tip="Vehículos circulando ahora mismo">
+    <span class="card-icon">🚗</span>
+    <h4>Vehículos activos</h4>
+    <p class="card-value" id="dashCars">0</p>
+  </article>
+
+  <article class="card glass" data-tip="Estado actual del puente levadizo">
+    <span class="card-icon">🌉</span>
+    <h4>Puente</h4>
+    <p class="card-value small" id="dashBridge">Cerrado</p>
+  </article>
+
+  <article class="card glass" data-tip="Estado del alumbrado público">
+    <span class="card-icon">💡</span>
+    <h4>Alumbrado</h4>
+    <p class="card-value small" id="dashLights">Apagado</p>
+  </article>
+
+  <article class="card glass" data-tip="Espacios libres / totales">
+    <span class="card-icon">🅿️</span>
+    <h4>Estacionamiento</h4>
+    <p class="card-value" id="dashParking">8 / 8</p>
+  </article>
+
+  <article class="card glass" data-tip="Fase actual del cruce inteligente">
+    <span class="card-icon">🚦</span>
+    <h4>Semáforo activo</h4>
+    <p class="card-value small" id="dashLight">Verde</p>
+  </article>
+
+  <article class="card glass" data-tip="Consumo eléctrico total simulado">
+    <span class="card-icon">⚡</span>
+    <h4>Consumo energético</h4>
+    <p class="card-value"><span id="dashEnergy">0</span> <small>kW</small></p>
+  </article>
+
+  <article class="card glass" data-tip="Población conectada a la red urbana">
+    <span class="card-icon">👥</span>
+    <h4>Ciudadanos</h4>
+    <p class="card-value" id="dashCitizens">12.500</p>
+  </article>
+
+  <article class="card glass highlight" data-tip="Energía ahorrada gracias al alumbrado LED inteligente">
+    <span class="card-icon">🌱</span>
+    <h4>Energía ahorrada</h4>
+    <p class="card-value"><span id="dashSaved">0.0</span> <small>kWh</small></p>
+  </article>
+</section>
+
+<footer class="footer">
+  <p>SMART CITY v1.0 — Simulación interactiva de ciudad inteligente · HTML + CSS + JavaScript puro</p>
+</footer>
+
+<!-- Tooltip flotante (info emergente) -->
+<div id="tooltip" role="tooltip"></div>
+
+<script src="script.js?v=1"></script>
+</body>
+</html>
