@@ -250,6 +250,32 @@ body.night .park-on .park-led{
 #funpark.park-off{ opacity:.45; }
 #funpark.park-off #coasterTrain{ visibility:hidden; }
 
+/* ---------- 11b. Estadio La Scaloneta ---------- */
+/* Techo retráctil: cada mitad se repliega hacia su borde (arriba/abajo).
+   El cierre/apertura lo decide el clima automáticamente desde JS. */
+.roof-half{
+  transition: transform 2.8s cubic-bezier(.55,0,.35,1);
+  transform-box: fill-box;
+}
+#roofN{ transform-origin: 50% 0%;   transform: scaleY(.14); }  /* abierto por defecto */
+#roofS{ transform-origin: 50% 100%; transform: scaleY(.14); }
+#stadiumRoof.closed #roofN,
+#stadiumRoof.closed #roofS{ transform: scaleY(1); }            /* cerrado: cubre la cancha */
+
+/* Torres de iluminación: encendidas de noche */
+.flood{ fill:#334155; transition: fill .8s ease; }
+body.night .flood{
+  fill:#fef9c3;
+  filter: drop-shadow(0 0 8px rgba(254,249,195,.95));
+}
+
+/* Etiquetas nuevas del SVG */
+.svg-label.albiceleste{ fill:#75aadb; }
+.svg-label.green-label{ fill:var(--green); font-size:11px; }
+
+/* Copos de nieve del mapa */
+#mapSnow circle{ opacity:.85; }
+
 /* ---------- 12. Cámaras, sensores y drones ---------- */
 .cam-led{ animation: blink 1.4s steps(2) infinite; }
 
@@ -272,8 +298,8 @@ body.night .park-on .park-led{
 body.city-off #city{ filter: brightness(.32) saturate(.4); transition: filter 1.2s ease; }
 #city{ transition: filter 1.2s ease; }
 
-.city-off.hidden{ display:none; }
-.city-off{
+.off-overlay.hidden{ display:none; }
+.off-overlay{
   position:absolute; inset:0;
   display:flex; flex-direction:column;
   align-items:center; justify-content:center;
@@ -283,7 +309,7 @@ body.city-off #city{ filter: brightness(.32) saturate(.4); transition: filter 1.
   border-radius:12px;
   text-align:center;
 }
-.city-off p{
+.off-overlay p{
   font-family:var(--font-display);
   font-size:clamp(1rem, 3vw, 1.6rem);
   letter-spacing:.3em;
@@ -291,7 +317,7 @@ body.city-off #city{ filter: brightness(.32) saturate(.4); transition: filter 1.
   text-shadow:0 0 14px rgba(248,113,113,.6);
   animation: blink 1.6s steps(2) infinite;
 }
-.city-off span{ color:var(--text-dim); font-size:.95rem; }
+.off-overlay span{ color:var(--text-dim); font-size:.95rem; }
 
 /* ---------- 14. Panel de control ---------- */
 .panel{ padding:20px; position:sticky; top:16px; }

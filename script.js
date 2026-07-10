@@ -133,8 +133,7 @@ const BUILDINGS = [
   { x: 160, y:  40, w:  70, h: 150, cols: 3, rows: 6, solar: true  },
   { x:  60, y: 220, w: 110, h:  90, cols: 5, rows: 3, solar: false },
   { x: 190, y: 210, w:  80, h: 100, cols: 3, rows: 4, solar: true  },
-  { x: 410, y:  60, w:  95, h: 120, cols: 4, rows: 5, solar: true  },
-  { x: 420, y: 210, w: 120, h:  95, cols: 5, rows: 3, solar: false },
+  // (la zona x≈400–570 del norte ahora la ocupan el estadio y el Parque Central)
   // Barrio sur
   { x: 420, y: 520, w:  90, h: 120, cols: 4, rows: 5, solar: true  },
   { x: 540, y: 560, w: 110, h: 130, cols: 5, rows: 5, solar: false },
@@ -191,13 +190,20 @@ function refreshWindows() {
   });
 }
 
-/* ---- 3.4 Árboles ---- */
+/* ---- 3.4 Árboles ----
+   Zona verde consolidada: la mayoría vive dentro del Parque Central
+   (legibilidad y narrativa smart city: pulmón verde monitoreado),
+   más algunos árboles de vereda alineados a las avenidas.            */
 (function buildTrees() {
   const g = $('#trees');
   const spots = [
-    [395, 340], [470, 340], [560, 360], [400, 470], [470, 690],
-    [40, 350], [40, 470], [285, 500], [560, 720], [860, 470],
-    [1000, 430], [1140, 300], [1140, 380], [1050, 700], [600, 470],
+    // Parque Central (agrupados, evitando senderos y laguna)
+    [412, 268], [442, 262], [458, 310], [418, 318],
+    [502, 250], [532, 262], [552, 248], [500, 312],
+    // Árboles de vereda (alineados a las calles)
+    [40, 350], [130, 350], [450, 355], [640, 355], [1050, 355],
+    [40, 470], [130, 470], [640, 470], [1010, 470],
+    [285, 500], [285, 620], [380, 120], [380, 200],
   ];
   spots.forEach(([x, y]) => {
     const t = svgEl('g', { 'data-tip': 'Zona verde urbana' }, g);
@@ -344,6 +350,27 @@ function updateMapRain(dt) {
   });
 }
 
+/* ---- 3.12 Nieve sobre el mapa ---- */
+const snowFlakes = [];
+(function buildMapSnow() {
+  const g = $('#mapSnow');
+  for (let i = 0; i < 55; i++) {
+    const flake = svgEl('circle', { cx: 0, cy: 0, r: rand(1.6, 3.2) }, g);
+    snowFlakes.push({ el: flake, x: rand(0, 1200), y: rand(-800, 0), v: rand(45, 90), t: rand(0, 10) });
+  }
+})();
+
+function updateMapSnow(dt) {
+  if (state.weather !== 'snow') return;
+  snowFlakes.forEach((f) => {
+    f.t += dt;
+    f.y += f.v * dt;
+    f.x += Math.sin(f.t * 1.8) * 14 * dt;   // caída ondulante
+    if (f.y > 810) { f.y = rand(-40, -10); f.x = rand(0, 1200); }
+    f.el.setAttribute('transform', `translate(${f.x} ${f.y})`);
+  });
+}
+
 /* ============================================================
    4. PARTÍCULAS DE FONDO (canvas)
    ============================================================ */
@@ -425,30 +452,56 @@ function setLights(on, auto = false) {
   $('#btnLights').classList.toggle('active', state.lightsOn);
 }
 
-/* ---- Clima ---- */
+/* ---- Clima (4 estados: despejado, nublado, lluvia, nieve) ---- */
 const WEATHER_TYPES = [
-  { id: 'sun',   label: 'Despejado', icon: '☀️', night: '🌙' },
-  { id: 'cloud', label: 'Nublado',   icon: '☁️', night: '☁️' },
-  { id: 'rain',  label: 'Lluvia',    icon: '🌧', night: '🌧' },
+  { id: 'sun',   label: 'Despejado', icon: '☀️', night: '🌙', tDay: 23, tNight: 14 },
+  { id: 'cloud', label: 'Nublado',   icon: '☁️', night: '☁️', tDay: 20, tNight: 12 },
+  { id: 'rain',  label: 'Lluvia',    icon: '🌧', night: '🌧', tDay: 17, tNight: 10 },
+  { id: 'snow',  label: 'Nieve',     icon: '❄️', night: '❄️', tDay: 2,  tNight: -3 },
 ];
 let weatherTimer = 0;
+
+const currentWeather = () => WEATHER_TYPES.find(w => w.id === state.weather);
+
+/** Punto único de cambio de clima: actualiza UI, techo del estadio y registro. */
+function setWeather(id, manual = false) {
+  state.weather = id;
+  weatherTimer = 0;                 // reinicia el ciclo automático
+  updateWeatherUI();
+  updateStadiumRoof();
+  log(`${manual ? 'Clima cambiado desde el panel' : 'Estación meteorológica: cambio de clima'} a "${currentWeather().label}".`);
+}
 
 function updateWeather(dt) {
   weatherTimer += dt;
   if (weatherTimer < 28) return;
-  weatherTimer = 0;
   // Clima aleatorio con más probabilidad de despejado
   const roll = Math.random();
-  state.weather = roll < 0.5 ? 'sun' : roll < 0.78 ? 'cloud' : 'rain';
-  updateWeatherUI();
-  log(`Estación meteorológica: cambio de clima a "${WEATHER_TYPES.find(w => w.id === state.weather).label}".`);
+  const next = roll < 0.45 ? 'sun' : roll < 0.7 ? 'cloud' : roll < 0.88 ? 'rain' : 'snow';
+  if (next !== state.weather) setWeather(next);
+  else weatherTimer = 0;
 }
 
 function updateWeatherUI() {
-  const w = WEATHER_TYPES.find(t => t.id === state.weather);
+  const w = currentWeather();
   $('#weatherIcon').textContent  = state.isNight ? w.night : w.icon;
   $('#weatherLabel').textContent = w.label;
   $('#mapRain').setAttribute('opacity', state.weather === 'rain' ? '0.75' : '0');
+  $('#mapSnow').setAttribute('opacity', state.weather === 'snow' ? '0.9'  : '0');
+}
+
+/** Techo retráctil del estadio: se cierra solo con lluvia o nieve. */
+function updateStadiumRoof() {
+  const mustClose = state.weather === 'rain' || state.weather === 'snow';
+  const roof = $('#stadiumRoof');
+  const wasClosed = roof.classList.contains('closed');
+  roof.classList.toggle('closed', mustClose);
+  if (mustClose !== wasClosed) {
+    log(mustClose
+      ? `Estadio La Scaloneta: ${currentWeather().label.toLowerCase()} detectada, cerrando techo retráctil. 🇦🇷`
+      : 'Estadio La Scaloneta: cielo despejándose, abriendo techo retráctil. ⭐⭐⭐');
+    beep(mustClose ? 392 : 587, 0.14);
+  }
 }
 
 /* ============================================================
@@ -848,6 +901,30 @@ function updateParking(dt) {
   parking.cars = parking.cars.filter(c => !c.done);
 }
 
+/** Al apagar la ciudad, deja el estacionamiento en un estado limpio:
+    los autos que iban hacia un cajón se estacionan al instante,
+    los que llegaban o salían se retiran, y la barrera queda cerrada. */
+function shutdownParking() {
+  parking.cars = parking.cars.filter((car) => {
+    if (car.phase === 'parked') return true;              // ya estacionado: se queda
+    if (car.phase === 'parking' && car.spot) {            // en camino al cajón: llega al instante
+      car.x = car.spot.x;
+      car.y = car.spot.y;
+      car.waypoints = [];
+      car.phase = 'parked';
+      car.timer = car.dwell;
+      car.el.setAttribute('transform', `translate(${car.x} ${car.y}) rotate(-90)`);
+      return true;
+    }
+    car.el.remove();                                      // llegando / esperando / saliendo: se retira
+    return false;
+  });
+  parking.mode = 'auto';
+  setBarrier(false);
+  $('#parkSensor').classList.remove('active');
+  renderParkingDisplay();
+}
+
 /* ============================================================
    10. PARQUE DE DIVERSIONES
    ============================================================ */
@@ -900,6 +977,7 @@ function setCity(on) {
   if (!on) {
     setLights(false, true);
     setPark(false);
+    shutdownParking();
     log('Ciudad apagada. Todos los sistemas en reposo.');
   } else {
     state.lightsAuto = true;
@@ -947,6 +1025,11 @@ const buttonActions = {
     setPark(!state.parkOn);
     log(state.parkOn ? 'Parque de diversiones activado. ¡Que giren las luces!' : 'Parque de diversiones detenido.');
   },
+  btnWeather: () => {
+    // Cicla en orden los 4 climas: despejado → nublado → lluvia → nieve
+    const idx = WEATHER_TYPES.findIndex(w => w.id === state.weather);
+    setWeather(WEATHER_TYPES[(idx + 1) % WEATHER_TYPES.length].id, true);
+  },
   btnPause: () => setPaused(!state.paused),
   btnSound: () => {
     state.soundOn = !state.soundOn;
@@ -970,10 +1053,10 @@ function updateDashboard() {
   $('#clock').textContent     = hhmmss;
   $('#dashClock').textContent = hhmmss;
 
-  // Temperatura simulada (según hora del ciclo y clima)
-  const base = state.isNight ? 14 : 23;
-  const mod  = state.weather === 'rain' ? -3 : state.weather === 'cloud' ? -1 : 0;
-  state.temp += ((base + mod) - state.temp) * 0.08 + rand(-0.15, 0.15);
+  // Temperatura simulada (según modo día/noche y clima actual)
+  const w = currentWeather();
+  const target = state.isNight ? w.tNight : w.tDay;
+  state.temp += (target - state.temp) * 0.08 + rand(-0.15, 0.15);
   $('#dashTemp').textContent = state.temp.toFixed(1);
 
   // Vehículos activos
@@ -1027,6 +1110,7 @@ function loop(now) {
   updateDayNight(dt);
   updateWeather(dt);
   updateMapRain(dt);
+  updateMapSnow(dt);
 
   // Ahorro energético: de día el alumbrado LED permanece apagado
   if (state.cityOn) {
@@ -1053,6 +1137,7 @@ setNight(false);
 renderLights();
 renderParkingDisplay();
 setPark(true);
+updateStadiumRoof();
 updateDashboard();
 requestAnimationFrame(loop);
 

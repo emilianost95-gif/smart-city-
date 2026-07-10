@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body class="day">
 
@@ -115,21 +115,25 @@
 
         <!-- ===== Calles ===== -->
         <g id="roads">
-          <!-- Avenida horizontal principal -->
-          <rect x="0" y="380" width="1200" height="64" fill="url(#roadGrad)"/>
+          <!-- Avenida horizontal principal (cortada en el río: ese tramo lo cubre el puente) -->
+          <rect x="0" y="380" width="880" height="64" fill="url(#roadGrad)"/>
+          <rect x="970" y="380" width="230" height="64" fill="url(#roadGrad)"/>
           <!-- Calle vertical -->
           <rect x="300" y="0" width="64" height="800" fill="url(#roadGrad)"/>
-          <!-- Líneas centrales discontinuas -->
-          <line x1="0" y1="412" x2="1200" y2="412" stroke="#facc15" stroke-width="2.5" stroke-dasharray="18 14" opacity=".55"/>
+          <!-- Líneas centrales discontinuas (también cortadas en el río) -->
+          <line x1="0" y1="412" x2="880" y2="412" stroke="#facc15" stroke-width="2.5" stroke-dasharray="18 14" opacity=".55"/>
+          <line x1="970" y1="412" x2="1200" y2="412" stroke="#facc15" stroke-width="2.5" stroke-dasharray="18 14" opacity=".55"/>
           <line x1="332" y1="0" x2="332" y2="800" stroke="#facc15" stroke-width="2.5" stroke-dasharray="18 14" opacity=".55"/>
           <!-- Cruce peatonal (cebra) al oeste del cruce -->
           <g id="crosswalk" fill="#e2e8f0" opacity=".85">
             <rect x="252" y="384" width="7" height="56"/><rect x="264" y="384" width="7" height="56"/>
             <rect x="276" y="384" width="7" height="56"/><rect x="288" y="384" width="7" height="56"/>
           </g>
-          <!-- Bordes con leve neón -->
-          <line x1="0" y1="380" x2="1200" y2="380" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
-          <line x1="0" y1="444" x2="1200" y2="444" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
+          <!-- Bordes con leve neón (cortados en el río) -->
+          <line x1="0" y1="380" x2="880" y2="380" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
+          <line x1="0" y1="444" x2="880" y2="444" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
+          <line x1="970" y1="380" x2="1200" y2="380" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
+          <line x1="970" y1="444" x2="1200" y2="444" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
           <line x1="300" y1="0" x2="300" y2="800" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
           <line x1="364" y1="0" x2="364" y2="800" stroke="#22d3ee" stroke-width="1" opacity=".25"/>
         </g>
@@ -161,6 +165,45 @@
           <rect x="-10" y="-4" width="20" height="12" rx="2" fill="#e2e8f0"/>
           <rect x="-3" y="-14" width="6" height="10" fill="#f87171"/>
           <circle cx="0" cy="-16" r="2.4" fill="#fde047" class="boat-light"/>
+        </g>
+
+        <!-- ===== Estadio mundialista "La Scaloneta" (techo retráctil según el clima) ===== -->
+        <g id="stadium" data-tip="Estadio La Scaloneta 🇦🇷 — el techo se cierra automáticamente con lluvia o nieve">
+          <!-- Tribunas albicelestes (anillos concéntricos) -->
+          <ellipse cx="480" cy="122" rx="95" ry="66" fill="#0d1730" stroke="#75aadb" stroke-width="7" filter="url(#softShadow)"/>
+          <ellipse cx="480" cy="122" rx="86" ry="57" fill="none" stroke="#e2e8f0" stroke-width="5" opacity=".9"/>
+          <ellipse cx="480" cy="122" rx="78" ry="49" fill="none" stroke="#75aadb" stroke-width="5" opacity=".9"/>
+          <!-- Cancha -->
+          <rect x="428" y="92" width="104" height="60" rx="4" fill="#15803d"/>
+          <rect x="428" y="92" width="104" height="60" rx="4" fill="none" stroke="#e2e8f0" stroke-width="1.6" opacity=".9"/>
+          <line x1="480" y1="92" x2="480" y2="152" stroke="#e2e8f0" stroke-width="1.6" opacity=".9"/>
+          <circle cx="480" cy="122" r="10" fill="none" stroke="#e2e8f0" stroke-width="1.6" opacity=".9"/>
+          <rect x="428" y="107" width="12" height="30" fill="none" stroke="#e2e8f0" stroke-width="1.4" opacity=".9"/>
+          <rect x="520" y="107" width="12" height="30" fill="none" stroke="#e2e8f0" stroke-width="1.4" opacity=".9"/>
+          <!-- Techo retráctil: dos paneles que se deslizan hacia el centro -->
+          <g id="stadiumRoof">
+            <path id="roofN" class="roof-half" d="M395,122 a85,56 0 0 1 170,0 z" fill="#334a6e" stroke="#75aadb" stroke-width="1.6" opacity=".96"/>
+            <path id="roofS" class="roof-half" d="M395,122 a85,56 0 0 0 170,0 z" fill="#2b3f5e" stroke="#75aadb" stroke-width="1.6" opacity=".96"/>
+          </g>
+          <!-- Torres de iluminación (brillan de noche) -->
+          <circle class="flood" cx="398" cy="70"  r="4"/>
+          <circle class="flood" cx="562" cy="70"  r="4"/>
+          <circle class="flood" cx="398" cy="174" r="4"/>
+          <circle class="flood" cx="562" cy="174" r="4"/>
+          <!-- Nombre + tres estrellas mundialistas -->
+          <text x="480" y="34" text-anchor="middle" class="svg-label albiceleste">★ ★ ★</text>
+          <text x="480" y="206" text-anchor="middle" class="svg-label albiceleste">ESTADIO LA SCALONETA</text>
+        </g>
+
+        <!-- ===== Parque Central (zona verde consolidada) ===== -->
+        <g id="greenpark" data-tip="Parque Central — pulmón verde monitoreado con sensores ambientales">
+          <rect x="390" y="228" width="180" height="112" rx="14" fill="#0f2418" stroke="#4ade80" stroke-width="1.4" opacity=".95"/>
+          <text x="404" y="250" class="svg-label green-label">PARQUE CENTRAL</text>
+          <!-- Senderos -->
+          <path d="M390,290 h180 M480,228 v112" stroke="#3f5a48" stroke-width="6" fill="none" opacity=".8"/>
+          <!-- Laguna -->
+          <ellipse cx="527" cy="315" rx="26" ry="13" fill="url(#riverGrad)" opacity=".9"/>
+          <!-- Los árboles del parque se generan por JS en #trees -->
         </g>
 
         <!-- ===== Edificios (generados por JS) ===== -->
@@ -305,12 +348,15 @@
         <!-- ===== Capa de lluvia dentro del mapa ===== -->
         <g id="mapRain" opacity="0" stroke="#7dd3fc" stroke-width="1.2" stroke-linecap="round"></g>
 
+        <!-- ===== Capa de nieve dentro del mapa ===== -->
+        <g id="mapSnow" opacity="0" fill="#f1f5f9"></g>
+
         <!-- ===== Capa de noche (se oscurece con CSS) ===== -->
         <rect id="nightOverlay" x="0" y="0" width="1200" height="800" fill="#020617" pointer-events="none"/>
       </svg>
 
       <!-- Estado de ciudad apagada -->
-      <div id="cityOffOverlay" class="city-off hidden">
+      <div id="cityOffOverlay" class="off-overlay hidden">
         <p>⏻ CIUDAD EN REPOSO</p>
         <span>Presioná «Encender ciudad» para reactivar los sistemas</span>
       </div>
@@ -347,6 +393,7 @@
       <h3>Sistemas</h3>
       <div class="btn-grid">
         <button class="ctl" id="btnPark"  data-tip="Activa el parque de diversiones">🎡 Activar parque</button>
+        <button class="ctl" id="btnWeather" data-tip="Cicla entre los 4 climas: despejado, nublado, lluvia y nieve">🌦 Cambiar clima</button>
         <button class="ctl warn" id="btnPause" data-tip="Pausa / reanuda todas las animaciones">⏸ Pausar todo</button>
         <button class="ctl" id="btnSound" data-tip="Sonidos opcionales de la interfaz">🔇 Sonido: OFF</button>
       </div>
@@ -431,6 +478,6 @@
 <!-- Tooltip flotante (info emergente) -->
 <div id="tooltip" role="tooltip"></div>
 
-<script src="script.js?v=1"></script>
+<script src="script.js?v=3"></script>
 </body>
 </html>
